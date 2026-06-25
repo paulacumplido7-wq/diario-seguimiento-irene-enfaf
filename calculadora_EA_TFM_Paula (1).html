@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Disponibilidad Energética — TFM Paula Cumplido</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f0; color: #1a1a1a; min-height: 100vh; padding: 2rem 1rem; }
+  .container { max-width: 720px; margin: 0 auto; }
+  header { margin-bottom: 2rem; }
+  header h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+  header p { font-size: 13px; color: #666; }
+  .card { background: #fff; border-radius: 12px; border: 1px solid #e5e5e0; padding: 1.5rem; margin-bottom: 1rem; }
+  .section-title { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid #f0f0ec; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 13px; color: #555; margin-bottom: 5px; }
+  .field input, .field select { width: 100%; padding: 9px 11px; font-size: 14px; border-radius: 8px; border: 1px solid #ddd; background: #fafaf8; color: #1a1a1a; outline: none; }
+  .hint { font-size: 11px; color: #aaa; margin-top: 3px; }
+  .calc-btn { width: 100%; padding: 12px; font-size: 15px; font-weight: 500; border-radius: 8px; border: 1px solid #ddd; background: #fff; color: #1a1a1a; cursor: pointer; margin-top: 4px; }
+  .calc-btn:hover { background: #f5f5f0; }
+  .result-main { background: #f5f5f0; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+  .result-label { font-size: 12px; color: #888; margin-bottom: 4px; }
+  .result-value { font-size: 32px; font-weight: 600; }
+  .result-unit { font-size: 14px; color: #888; font-weight: 400; }
+  .status-badge { display: inline-block; padding: 4px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; margin-top: 8px; }
+  .status-ok { background: #EAF3DE; color: #3B6D11; }
+  .status-warn { background: #FAEEDA; color: #854F0B; }
+  .status-danger { background: #FCEBEB; color: #A32D2D; }
+  .status-critical { background: #F5C4B3; color: #993C1D; }
+  .bar-track { height: 10px; border-radius: 5px; background: #e5e5e0; overflow: hidden; margin: 12px 0 4px; }
+  .bar-fill { height: 100%; border-radius: 5px; transition: width 0.4s ease; }
+  .bar-labels { display: flex; justify-content: space-between; font-size: 11px; color: #aaa; }
+  .interp { font-size: 13px; color: #555; line-height: 1.65; margin-top: 10px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1rem; }
+  .mini-card { background: #f5f5f0; border-radius: 8px; padding: 12px; border: 1px solid #e5e5e0; }
+  .mini-label { font-size: 11px; color: #999; margin-bottom: 4px; }
+  .mini-value { font-size: 18px; font-weight: 600; }
+  .mini-unit { font-size: 11px; color: #aaa; margin-top: 2px; }
+  .riesgo-item { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; padding: 9px 12px; border-radius: 8px; font-size: 13px; }
+  .info-box { background: #EBF4FC; border-left: 3px solid #378ADD; border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #185FA5; line-height: 1.6; margin-bottom: 14px; }
+  .tab-row { display: flex; gap: 4px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .tab { padding: 7px 16px; font-size: 13px; border-radius: 8px; border: 1px solid #ddd; background: #fff; color: #666; cursor: pointer; }
+  .tab.active { background: #f5f5f0; color: #1a1a1a; font-weight: 500; border-color: #ccc; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .zona-row { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; font-size: 14px; color: #444; line-height: 1.5; }
+  .zona-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; }
+  footer { text-align: center; font-size: 12px; color: #aaa; margin-top: 2rem; line-height: 1.7; padding-bottom: 2rem; }
+  @media (max-width: 500px) { .grid4 { grid-template-columns: 1fr 1fr; } .row2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Calculadora de Disponibilidad Energética (EA)</h1>
+    <p>Basada en Loucks et al. (2004) &middot; Umbrales RED-S segun Mountjoy et al. (2023) &middot; TFM Paula Cumplido Peralta</p>
+  </header>
+
+  <div class="tab-row">
+    <button class="tab active" onclick="showTab('calc',this)">Calculadora</button>
+    <button class="tab" onclick="showTab('guia',this)">Guia de interpretacion</button>
+    <button class="tab" onclick="showTab('ref',this)">Base cientifica</button>
+  </div>
+
+  <div id="tab-calc" class="panel active">
+    <div class="info-box"><strong>Formula:</strong> EA = (Ingesta kcal - Gasto ejercicio) / Masa magra (kg FFM) &nbsp;&middot;&nbsp; Umbral optimo: 45 kcal/kg FFM/dia</div>
+
+    <div class="card">
+      <div class="section-title">Datos corporales</div>
+      <div class="row2">
+        <div class="field"><label>Peso corporal (kg)</label><input type="number" id="peso" value="60" min="30" max="150" step="0.1"></div>
+        <div class="field"><label>Estatura (cm)</label><input type="number" id="altura" value="165" min="140" max="210"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Sexo biologico</label><select id="sexo"><option value="mujer">Mujer</option><option value="hombre">Hombre</option></select></div>
+        <div class="field"><label>% grasa corporal (opcional)</label><input type="number" id="grasa" placeholder="Ej: 22" min="5" max="50" step="0.1"><div class="hint">Si no lo conoces se estima automaticamente (Deurenberg, 1991)</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Ingesta energetica diaria</div>
+      <div class="field"><label>Calorias totales ingeridas (kcal/dia)</label><input type="number" id="ingesta" value="1800" min="500" max="6000" step="50"><div class="hint">Media diaria incluyendo todos los alimentos y bebidas caloricas</div></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Gasto energetico del ejercicio (EEE)</div>
+      <div class="row2">
+        <div class="field"><label>Tipo de sesion</label>
+          <select id="tipoEjercicio" onchange="actualizarMET()">
+            <option value="carrera_suave">Carrera suave (Z1-Z2)</option>
+            <option value="carrera_mod">Carrera moderada (Z3)</option>
+            <option value="carrera_int">Carrera intensa (Z4-Z5)</option>
+            <option value="ciclismo_suave">Ciclismo suave</option>
+            <option value="ciclismo_mod">Ciclismo moderado</option>
+            <option value="ciclismo_int">Ciclismo intenso</option>
+            <option value="natacion_suave">Natacion suave</option>
+            <option value="natacion_mod">Natacion moderada</option>
+            <option value="fuerza">Entrenamiento de fuerza</option>
+            <option value="triatlon">Triatlon - sesion combinada</option>
+            <option value="manual">Introducir gasto manual (kcal)</option>
+          </select>
+        </div>
+        <div class="field"><label>Duracion (minutos)</label><input type="number" id="duracion" value="60" min="10" max="360" step="5"></div>
+      </div>
+      <div class="field" id="gastoManualField" style="display:none">
+        <label>Gasto energetico medido (kcal) - pulsometro / potenciometro</label>
+        <input type="number" id="gastoManual" value="500" min="50" max="3000" step="10">
+        <div class="hint">Preferible usar datos del dispositivo cuando esten disponibles</div>
+      </div>
+    </div>
+
+    <button class="calc-btn" onclick="calcular()">Calcular disponibilidad energetica</button>
+
+    <div id="resultados" style="margin-top:1.5rem;display:none;">
+      <div class="card">
+        <div class="section-title">Resultado principal</div>
+        <div class="result-main">
+          <div class="result-label">Disponibilidad energetica (EA)</div>
+          <div><span class="result-value" id="ea-valor">-</span> <span class="result-unit">kcal / kg FFM / dia</span></div>
+          <div id="ea-badge"></div>
+          <div class="bar-track"><div class="bar-fill" id="ea-barra" style="width:0%"></div></div>
+          <div class="bar-labels"><span>0</span><span>15</span><span>30</span><span>45</span><span>55+</span></div>
+          <div class="interp" id="ea-interpretacion"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Desglose metabolico</div>
+        <div class="grid4">
+          <div class="mini-card"><div class="mini-label">Masa magra (FFM)</div><div class="mini-value" id="ffm-val">-</div><div class="mini-unit">kg</div></div>
+          <div class="mini-card"><div class="mini-label">% grasa</div><div class="mini-value" id="grasa-val">-</div><div class="mini-unit">%</div></div>
+          <div class="mini-card"><div class="mini-label">Gasto ejercicio</div><div class="mini-value" id="gasto-val">-</div><div class="mini-unit">kcal/sesion</div></div>
+          <div class="mini-card"><div class="mini-label">Energia disponible</div><div class="mini-value" id="eDisp-val">-</div><div class="mini-unit">kcal netas</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Ingesta recomendada para alcanzar umbrales</div>
+        <div class="grid4">
+          <div class="mini-card"><div class="mini-label">EA optima (45)</div><div class="mini-value" id="rec-optima">-</div><div class="mini-unit">kcal/dia</div></div>
+          <div class="mini-card"><div class="mini-label">EA minima (30)</div><div class="mini-value" id="rec-minima">-</div><div class="mini-unit">kcal/dia</div></div>
+          <div class="mini-card"><div class="mini-label">Deficit actual</div><div class="mini-value" id="deficit-val">-</div><div class="mini-unit">kcal/dia</div></div>
+          <div class="mini-card"><div class="mini-label">CHO recomendados</div><div class="mini-value" id="cho-val">-</div><div class="mini-unit">g/kg/dia</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Factores de riesgo RED-S detectados</div>
+        <div id="riesgo-contenido"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-guia" class="panel">
+    <div class="card">
+      <div class="section-title">Zonas de disponibilidad energetica</div>
+      <div class="zona-row"><span class="zona-dot" style="background:#639922"></span><div><strong>45 kcal/kg FFM/dia - Optima.</strong> Sostiene funcion menstrual, salud osea y adaptacion al entrenamiento.</div></div>
+      <div class="zona-row"><span class="zona-dot" style="background:#BA7517"></span><div><strong>30-44 kcal/kg FFM/dia - Reducida.</strong> Posibles adaptaciones metabolicas subclínicas: reduccion de T3, alteraciones de leptina.</div></div>
+      <div class="zona-row"><span class="zona-dot" style="background:#E24B4A"></span><div><strong>&lt;30 kcal/kg FFM/dia - LEA confirmada.</strong> Supresion del eje hipotalamo-hipofisis-gonadal, compromiso oseo, fatiga cronica.</div></div>
+      <div class="zona-row"><span class="zona-dot" style="background:#993C1D"></span><div><strong>&lt;20 kcal/kg FFM/dia - Critica (RED-S severo).</strong> Consecuencias sistemicas graves. Revision medica inmediata recomendada.</div></div>
+      <br>
+      <p class="interp">La EA refleja la energia restante para funciones fisiologicas despues del ejercicio. No equivale al balance energetico total: una deportista puede no perder peso y tener LEA si el volumen de entrenamiento es muy elevado.</p>
+      <br>
+      <p class="interp"><strong>Limitacion:</strong> esta herramienta ofrece una estimacion orientativa. La medicion real de EA es compleja y debe interpretarse junto con sintomas, analiticas hormonales y evolucion clinica (Logue et al., 2020).</p>
+    </div>
+  </div>
+
+  <div id="tab-ref" class="panel">
+    <div class="card">
+      <div class="section-title">Formulas utilizadas</div>
+      <div class="info-box">
+        EA = (Ingesta kcal - EEE) / FFM<br>
+        FFM = Peso x (1 - %grasa/100)<br>
+        %grasa estimado (Deurenberg, 1991): 1.20 x IMC + 0.23 x edad - 10.8 x sexo - 5.4<br>
+        EEE = MET x peso(kg) x duracion(h)
+      </div>
+      <div class="section-title" style="margin-top:1rem">Referencias</div>
+      <p class="interp">Loucks AB et al. (2004). Energy availability in athletes. <em>J Sports Sci, 29</em>(Suppl 1), S7-S15.</p><br>
+      <p class="interp">De Souza MJ et al. (2014). Female Athlete Triad Coalition consensus statement. <em>Br J Sports Med, 48</em>(4), 289.</p><br>
+      <p class="interp">Mountjoy M et al. (2023). IOC consensus statement on RED-S. <em>Br J Sports Med, 57</em>, 1073-1097.</p><br>
+      <p class="interp">Logue DM et al. (2020). Low Energy Availability in Athletes 2020. <em>Nutrients, 12</em>(3), 835.</p><br>
+      <p class="interp">Deurenberg P et al. (1991). Body mass index as a measure of body fatness. <em>Br J Nutr, 65</em>(2), 105-114.</p>
+    </div>
+  </div>
+
+  <footer>Herramienta desarrollada para uso academico &middot; TFM Paula Cumplido Peralta<br>Master en Entrenamiento, Nutricion y Salud en la Mujer<br>Basada en evidencia cientifica actual &mdash; no sustituye valoracion clinica profesional</footer>
+</div>
+
+<script>
+var metValues = { carrera_suave:7, carrera_mod:9.8, carrera_int:13, ciclismo_suave:5.5, ciclismo_mod:8, ciclismo_int:12, natacion_suave:6, natacion_mod:8.3, fuerza:4.5, triatlon:9.5, manual:0 };
+function showTab(id,el){ document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');}); document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');}); document.getElementById('tab-'+id).classList.add('active'); el.classList.add('active'); }
+function actualizarMET(){ document.getElementById('gastoManualField').style.display = document.getElementById('tipoEjercicio').value==='manual'?'block':'none'; }
+function estimarGrasa(peso,altura,sexo){ var imc=peso/Math.pow(altura/100,2); return 1.20*imc+0.23*28-10.8*(sexo==='hombre'?1:0)-5.4; }
+function calcular(){
+  var peso=parseFloat(document.getElementById('peso').value)||60;
+  var altura=parseFloat(document.getElementById('altura').value)||165;
+  var sexo=document.getElementById('sexo').value;
+  var ingesta=parseFloat(document.getElementById('ingesta').value)||1800;
+  var duracion=parseFloat(document.getElementById('duracion').value)||60;
+  var tipo=document.getElementById('tipoEjercicio').value;
+  var grasaInput=parseFloat(document.getElementById('grasa').value);
+  var grasa=isNaN(grasaInput)?estimarGrasa(peso,altura,sexo):grasaInput;
+  grasa=Math.max(5,Math.min(50,grasa));
+  var ffm=peso*(1-grasa/100);
+  var eee=tipo==='manual'?(parseFloat(document.getElementById('gastoManual').value)||500):metValues[tipo]*peso*(duracion/60);
+  var eDisp=ingesta-eee;
+  var ea=eDisp/ffm;
+  var color,sClass,sText,interp;
+  if(ea>=45){color='#639922';sClass='status-ok';sText='Optima';interp='La disponibilidad energetica es adecuada para sostener la funcion menstrual, la salud osea y la adaptacion al entrenamiento. Este es el objetivo terapeutico en casos de RED-S o amenorrea hipotalamica funcional.';}
+  else if(ea>=30){color='#BA7517';sClass='status-warn';sText='Reducida — zona de riesgo';interp='EA por debajo del umbral optimo. Pueden iniciarse adaptaciones metabolicas subclínicas (reduccion de T3, alteraciones de leptina). Aumentar ingesta progresivamente priorizando carbohidratos alrededor del entrenamiento.';}
+  else if(ea>=20){color='#E24B4A';sClass='status-danger';sText='Baja — LEA confirmada';interp='EA claramente insuficiente. Compatible con supresion del eje hipotalamo-hipofisis-gonadal, alteraciones oseas y fatiga cronica. Intervencion nutricional urgente. Asociado a amenorrea hipotalamica funcional (De Souza et al., 2014).';}
+  else{color='#993C1D';sClass='status-critical';sText='Critica — RED-S severo';interp='EA en rango critico. Alta probabilidad de consecuencias sistemicas graves: compromiso oseo, supresion inmune, disfuncion cardiovascular y hormonal. Revision medica inmediata recomendada.';}
+  var pct=Math.min(100,Math.max(0,(ea/55)*100));
+  document.getElementById('ea-valor').textContent=ea.toFixed(1);
+  document.getElementById('ea-badge').innerHTML='<span class="status-badge '+sClass+'">'+sText+'</span>';
+  document.getElementById('ea-barra').style.width=pct+'%';
+  document.getElementById('ea-barra').style.background=color;
+  document.getElementById('ea-interpretacion').textContent=interp;
+  document.getElementById('ffm-val').textContent=ffm.toFixed(1);
+  document.getElementById('grasa-val').textContent=grasa.toFixed(1);
+  document.getElementById('gasto-val').textContent=Math.round(eee);
+  document.getElementById('eDisp-val').textContent=Math.round(eDisp);
+  var recOpt=Math.round(45*ffm+eee);
+  var recMin=Math.round(30*ffm+eee);
+  var def=Math.max(0,recOpt-ingesta);
+  var cho=(tipo==='triatlon'||tipo==='carrera_int'||tipo==='ciclismo_int')?'6-10':(tipo==='carrera_mod'||tipo==='ciclismo_mod'||tipo==='natacion_mod')?'5-7':'3-5';
+  document.getElementById('rec-optima').textContent=recOpt;
+  document.getElementById('rec-minima').textContent=recMin;
+  document.getElementById('deficit-val').textContent=def===0?'0':'+'+def;
+  document.getElementById('cho-val').textContent=cho;
+  var html='';
+  if(ea<30) html+='<div class="riesgo-item" style="background:#FCEBEB;color:#A32D2D"><span>⚠</span><span>LEA confirmada — EA por debajo de 30 kcal/kg FFM</span></div>';
+  if(ea>=30&&ea<45) html+='<div class="riesgo-item" style="background:#FAEEDA;color:#854F0B"><span>⚠</span><span>EA suboptima — riesgo moderado de adaptaciones metabolicas</span></div>';
+  if(sexo==='mujer'&&ea<45) html+='<div class="riesgo-item" style="background:'+(ea<30?'#FCEBEB':'#FAEEDA')+';color:'+(ea<30?'#A32D2D':'#854F0B')+'"><span>⚠</span><span>Sexo femenino + EA reducida: mayor riesgo de alteracion menstrual</span></div>';
+  if(eee>600) html+='<div class="riesgo-item" style="background:#FAEEDA;color:#854F0B"><span>⚠</span><span>Gasto de ejercicio elevado ('+Math.round(eee)+' kcal) — revisar timing nutricional</span></div>';
+  if(ingesta<1500&&sexo==='mujer') html+='<div class="riesgo-item" style="background:#FCEBEB;color:#A32D2D"><span>⚠</span><span>Ingesta total muy baja (&lt;1500 kcal) para una deportista activa</span></div>';
+  if(ea>=45) html+='<div class="riesgo-item" style="background:#EAF3DE;color:#3B6D11"><span>✓</span><span>Sin factores de riesgo energetico detectados</span></div>';
+  document.getElementById('riesgo-contenido').innerHTML=html;
+  document.getElementById('resultados').style.display='block';
+}
+</script>
+</body>
+</html>
